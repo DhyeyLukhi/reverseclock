@@ -1,0 +1,201 @@
+:root {
+  color: #f7f8f8;
+  background: #090a0c;
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; min-height: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { background: #090a0c; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(40, 46, 54, 0.42), transparent 36rem),
+    linear-gradient(145deg, #11141a, #08090b);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.app-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.28));
+  pointer-events: none;
+}
+
+.corner-button {
+  position: absolute;
+  z-index: 30;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(10,11,14,.68);
+  backdrop-filter: blur(14px);
+  display: grid;
+  place-items: center;
+  transition: background .18s ease, transform .18s ease;
+}
+.corner-button:hover { background: rgba(30,33,40,.86); }
+.corner-button:active { transform: scale(.96); }
+.menu-button { top: 22px; left: 22px; }
+.mute-button { top: 22px; right: 22px; }
+
+.clock-stage {
+  position: absolute;
+  left: var(--clock-x, 50%);
+  top: var(--clock-y, 50%);
+  transform: translate(-50%, -50%) scale(var(--clock-size, 1));
+  width: min(92vw, 980px);
+  max-height: 80vh;
+  text-align: center;
+  transition: left .25s ease, top .25s ease, transform .25s ease;
+  z-index: 10;
+}
+.clock-title {
+  margin: 0 0 clamp(16px, 3vh, 32px);
+  min-height: 1.2em;
+  font-size: clamp(18px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 18px rgba(0,0,0,.72);
+}
+.odometer { display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 2vw, 28px); }
+.odometer-unit { display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; }
+.odometer-digits { display: flex; height: clamp(74px, 12vw, 158px); overflow: hidden; perspective: 600px; }
+.odometer-digit {
+  display: block;
+  min-width: clamp(42px, 7vw, 92px);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: clamp(52px, 10vw, 132px);
+  line-height: .96;
+  font-weight: 650;
+  letter-spacing: -.09em;
+  text-shadow: 0 8px 28px rgba(0,0,0,.72);
+  transform-origin: 50% 50%;
+}
+.odometer-change { animation: digit-turn .22s cubic-bezier(.2,.75,.25,1); }
+.odometer-label {
+  color: rgba(255,255,255,.68);
+  font-size: clamp(9px, 1vw, 12px);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+@keyframes digit-turn {
+  0% { transform: rotateX(-55deg) translateY(10%); opacity: .25; }
+  100% { transform: rotateX(0) translateY(0); opacity: 1; }
+}
+
+.app-shell.completed { box-shadow: inset 0 0 0 5px #5cff9b; animation: edge-flicker 1.1s steps(2,end) infinite; }
+@keyframes edge-flicker {
+  0%, 45%, 100% { box-shadow: inset 0 0 18px 4px rgba(87,255,155,.95), inset 0 0 0 2px #79ffa8; }
+  46%, 72% { box-shadow: inset 0 0 4px 1px rgba(87,255,155,.3), inset 0 0 0 1px rgba(121,255,168,.55); }
+}
+
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.36); opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+
+.sidebar {
+  position: fixed;
+  z-index: 50;
+  top: 12px;
+  left: 12px;
+  bottom: 12px;
+  width: min(360px, calc(100vw - 24px));
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 18px;
+  background: rgba(13,15,18,.94);
+  backdrop-filter: blur(22px);
+  transform: translateX(calc(-100% - 20px));
+  transition: transform .24s cubic-bezier(.2,.8,.2,1);
+  overflow-y: auto;
+  padding: 18px;
+}
+.sidebar.open { transform: translateX(0); }
+.sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.sidebar h2 { font-size: 16px; margin: 0; }
+.icon-button, .text-button { border: 1px solid rgba(255,255,255,.12); color: #fff; background: rgba(255,255,255,.06); border-radius: 10px; min-height: 40px; }
+.icon-button { width: 40px; }
+.text-button { padding: 9px 12px; }
+.nav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.nav-grid button { min-height: 52px; text-align: left; }
+.clock-list { display: grid; gap: 8px; }
+.clock-card {
+  width: 100%;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+  background: rgba(255,255,255,.04);
+  color: #fff;
+  padding: 12px;
+  text-align: left;
+}
+.clock-card.active { border-color: rgba(121,255,168,.62); background: rgba(121,255,168,.08); }
+.clock-card strong, .clock-card small { display: block; }
+.clock-card small { margin-top: 5px; color: rgba(255,255,255,.58); }
+.card-actions { display: flex; gap: 6px; margin-top: 8px; }
+.danger { color: #ff9e9e; }
+
+.editor { display: grid; gap: 12px; }
+.editor label { display: grid; gap: 6px; color: rgba(255,255,255,.78); font-size: 13px; }
+.editor input, .editor textarea, .editor select {
+  width: 100%;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 9px;
+  background: rgba(255,255,255,.06);
+  color: #fff;
+  padding: 10px 11px;
+  outline: none;
+}
+.editor textarea { resize: vertical; min-height: 72px; }
+.editor input:focus, .editor textarea:focus { border-color: rgba(121,255,168,.72); }
+.editor input[type="range"] { padding: 0; accent-color: #79ffa8; }
+.editor-actions { display: flex; gap: 8px; }
+.editor-actions button { flex: 1; }
+.file-input { position: relative; }
+.file-input input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-input span { display: block; border: 1px dashed rgba(255,255,255,.18); border-radius: 9px; padding: 12px; text-align: center; }
+.toast {
+  position: fixed;
+  z-index: 80;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translate(-50%, 20px);
+  max-width: calc(100vw - 32px);
+  padding: 11px 14px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  background: rgba(13,15,18,.96);
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: .2s ease;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+@media (max-width: 620px) {
+  .menu-button { top: 12px; left: 12px; }
+  .mute-button { top: 12px; right: 12px; }
+  .clock-stage { width: 94vw; }
+  .odometer { gap: 5px; }
+  .odometer-digits { height: clamp(54px, 16vw, 88px); }
+  .odometer-digit { min-width: clamp(29px, 10vw, 54px); font-size: clamp(38px, 12.5vw, 66px); }
+  .nav-grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odometer-change, .app-shell.completed { animation-duration: 0.01ms; }
+  .clock-stage, .sidebar, .scrim { transition-duration: 0.01ms; }
+}
