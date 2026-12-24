@@ -399,8 +399,16 @@ async function initialize() {
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   renderClocks();
   if ('serviceWorker' in navigator) {
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        window.location.reload();
+      }, { once: true });
+    }
     const serviceWorkerUrl = `${import.meta.env.BASE_URL}sw.js?build=${__BUILD_ID__}`;
-    navigator.serviceWorker.register(serviceWorkerUrl, { scope: import.meta.env.BASE_URL })
+    navigator.serviceWorker.register(serviceWorkerUrl, {
+      scope: import.meta.env.BASE_URL,
+      updateViaCache: 'none',
+    })
       .catch(() => toast('Offline updates could not be enabled. Reload after reconnecting.'));
   }
 }
