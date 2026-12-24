@@ -1,19 +1,24 @@
 import JSZip from 'jszip';
+import { getClockDisplayFormat } from '../clock/engine.js';
 
-export async function exportClock(clock) {
-  if (!clock) throw new Error('Choose a clock to export.');
-  const zip = new JSZip();
-  const manifest = {
+export function createClockManifest(clock) {
+  return {
     schema: 1,
     title: clock.title,
     description: clock.description || '',
     targetTimestamp: clock.targetTimestamp,
+    displayFormat: getClockDisplayFormat(clock),
     position: clock.position || { x: 0.5, y: 0.5 },
     size: clock.size || 1,
     desktopImage: clock.desktopImage ? 'desktop.webp' : null,
     mobileImage: clock.mobileImage ? 'mobile.webp' : null,
   };
-  zip.file('manifest.json', JSON.stringify(manifest, null, 2));
+}
+
+export async function exportClock(clock) {
+  if (!clock) throw new Error('Choose a clock to export.');
+  const zip = new JSZip();
+  zip.file('manifest.json', JSON.stringify(createClockManifest(clock), null, 2));
   if (clock.desktopImage) zip.file('desktop.webp', await clock.desktopImage.arrayBuffer());
   if (clock.mobileImage) zip.file('mobile.webp', await clock.mobileImage.arrayBuffer());
 

@@ -1,12 +1,22 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
+  calculateCountdownParts,
   calculateRemaining,
+  formatCountdownStatus,
   splitRemaining,
   completionState,
   isExpired,
+  HOUR_MS,
   COMPLETION_RETENTION_MS,
   createClockRecord,
+  getDisplayFormatForTarget,
+  getClockDisplayFormat,
+  getDisplayUnits,
 } from '../src/clock/engine.js';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('countdown engine', () => {
   it('calculates one second and clamps exact/past completion', () => {
@@ -38,5 +48,98 @@ describe('countdown engine', () => {
     expect(clock.expiresAt).toBe(1000 + COMPLETION_RETENTION_MS);
     expect(isExpired(clock, clock.expiresAt - 1)).toBe(false);
     expect(isExpired(clock, clock.expiresAt)).toBe(true);
+  });
+
+  it('selects formats at exact calendar month and year boundaries', () => {
+    const createdAt = new Date(2025, 0, 31, 12).getTime();
+    expect(getDisplayFormatForTarget(new Date(2025, 1, 27, 12).getTime(), createdAt)).toBe('days');
+    expect(getDisplayFormatForTarget(new Date(2025, 1, 28, 12).getTime(), createdAt)).toBe('months');
+    expect(getDisplayFormatForTarget(new Date(2025, 11, 31, 12).getTime(), createdAt)).toBe('months');
+    expect(getDisplayFormatForTarget(new Date(2026, 0, 31, 12).getTime(), createdAt)).toBe('years');
+    expect(getDisplayFormatForTarget(new Date(2028, 0, 31, 12).getTime(), createdAt)).toBe('years');
+    expect(getDisplayUnits('days')).toEqual(['days', 'hours', 'minutes', 'seconds']);
+    expect(getDisplayUnits('years')).toEqual([
+      'years', 'months', 'days', 'hours', 'minutes', 'seconds',
+    ]);
+    expect(getClockDisplayFormat({
+      createdAt,
+      targetTimestamp: new Date(2025, 1, 28, 12).getTime(),
+    })).toBe('months');
+    expect(getClockDisplayFormat({
+      createdAt,
+      targetTimestamp: new Date(2025, 1, 28, 12).getTime(),
+      displayFormat: 'years',
+    })).toBe('years');
+  });
+
+  it('uses clamped month lengths and preserves a locked month format', () => {
+    const createdAt = new Date(2025, 0, 31, 12).getTime();
+    vi.useFakeTimers();
+    vi.setSystemTime(createdAt);
+    const targetTimestamp = new Date(2025, 2, 31, 12).getTime();
+    const clock = createClockRecord({ id: 'month-clock', title: 'Month', targetTimestamp });
+
+    expect(clock.displayFormat).toBe('months');
+    expect(calculateCountdownParts(clock, new Date(2025, 1, 28, 12).getTime())).toMatchObject({
+      months: 1,
+      days: 3,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+    });
+    expect(calculateCountdownParts(clock, new Date(2025, 2, 30, 12).getTime())).toMatchObject({
+      months: 0,
+      days: 1,
+    });
+    expect(calculateCountdownParts(clock, targetTimestamp)).toEqual({
+      years: 0,
+      months: 0,
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+    });
+    expect(getDisplayUnits(clock.displayFormat)).toEqual([
+      'months', 'days', 'hours', 'minutes', 'seconds',
+    ]);
+    expect(formatCountdownStatus(clock, targetTimestamp)).toContain('00 : 000 : 00 : 00 : 00');
+  });
+
+  it('keeps a year field visible through a leap-year boundary and completion', () => {
+    const createdAt = new Date(2024, 1, 29, 12).getTime();
+    vi.useFakeTimers();
+    vi.setSystemTime(createdAt);
+    const targetTimestamp = new Date(2025, 1, 28, 12).getTime();
+    const clock = createClockRecord({ id: 'year-clock', title: 'Year', targetTimestamp });
+
+    expect(clock.displayFormat).toBe('years');
+    expect(calculateCountdownParts(clock, createdAt)).toMatchObject({ years: 1, months: 0, days: 0 });
+    expect(calculateCountdownParts(clock, new Date(2024, 2, 1, 12).getTime()).years).toBe(0);
+    expect(getDisplayUnits(clock.displayFormat)).toContain('years');
+    expect(formatCountdownStatus(clock, targetTimestamp)).toContain('00 : 00 : 000 : 00 : 00 : 00');
+  });
+
+  it('counts local calendar days across daylight-saving transitions', () => {
+    const springStart = new Date(2025, 2, 8, 12);
+    const springTarget = new Date(2025, 2, 9, 12);
+    const springParts = calculateCountdownParts({
+      targetTimestamp: springTarget.getTime(),
+      displayFormat: 'days',
+    }, springStart.getTime());
+    expect(springParts).toMatchObject({ days: 1, hours: 0, minutes: 0, seconds: 0 });
+    if (springStart.getTimezoneOffset() !== springTarget.getTimezoneOffset()) {
+      expect(springTarget.getTime() - springStart.getTime()).toBe(23 * HOUR_MS);
+    }
+
+    const fallStart = new Date(2025, 10, 1, 12);
+    const fallTarget = new Date(2025, 10, 2, 12);
+    const fallParts = calculateCountdownParts({
+      targetTimestamp: fallTarget.getTime(),
+      displayFormat: 'days',
+    }, fallStart.getTime());
+    expect(fallParts).toMatchObject({ days: 1, hours: 0, minutes: 0, seconds: 0 });
+    if (fallStart.getTimezoneOffset() !== fallTarget.getTimezoneOffset()) {
+      expect(fallTarget.getTime() - fallStart.getTime()).toBe(25 * HOUR_MS);
+    }
   });
 });

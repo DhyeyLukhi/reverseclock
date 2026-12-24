@@ -1,3 +1,5 @@
+import { isDisplayFormat } from '../clock/engine.js';
+
 export const MAX_ARCHIVE_BYTES = 15 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const SCHEMA_VERSION = 1;
@@ -11,6 +13,9 @@ export function validateManifest(manifest) {
   if (manifest.schema !== SCHEMA_VERSION) throw new Error('This clock file uses an unsupported schema version.');
   if (typeof manifest.targetTimestamp !== 'number' || !isSafeTimestamp(manifest.targetTimestamp)) {
     throw new Error('The clock has an invalid target timestamp.');
+  }
+  if (manifest.displayFormat !== undefined && !isDisplayFormat(manifest.displayFormat)) {
+    throw new Error('The clock display format is invalid.');
   }
   if (typeof manifest.title !== 'string' || manifest.title.length > 80) {
     throw new Error('The clock title is missing or too long.');

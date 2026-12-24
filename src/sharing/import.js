@@ -59,6 +59,7 @@ export async function importClockFile(file, existingClocks = [], forceCopy = fal
     title: manifest.title,
     description: manifest.description,
     targetTimestamp: manifest.targetTimestamp,
+    displayFormat: manifest.displayFormat,
   });
   clock.position = { ...manifest.position };
   clock.size = manifest.size;

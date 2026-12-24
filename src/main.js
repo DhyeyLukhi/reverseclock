@@ -1,6 +1,14 @@
 import './styles/main.css';
 import { getAllClocks, getClock, putClock, deleteClock, getSetting, setSetting } from './storage/database.js';
-import { createClockRecord, isExpired } from './clock/engine.js';
+import {
+  createClockRecord,
+  formatCountdownStatus,
+  getClockDisplayFormat,
+  getDisplayFormatForTarget,
+  getDisplayUnits,
+  isDisplayFormat,
+  isExpired,
+} from './clock/engine.js';
 import { dateTimeToTimestamp, timestampToDateTime } from './clock/date-time.js';
 import { Countdown } from './clock/countdown.js';
 import { Odometer } from './clock/odometer.js';
@@ -52,15 +60,24 @@ let clocks = [];
 let activeClock = null;
 let soundEnabled = false;
 let audioPlaybackWarningShown = false;
+let sidebarStatusTimer = null;
 const audioEngine = new AudioEngine();
 const odometer = new Odometer(elements.odometer);
 const countdown = new Countdown({
-  onUpdate: (parts) => odometer.render(parts),
-  onSecondChange: () => startAudio().catch(reportAudioFailure),
+  onUpdate: (parts, _remaining, clock) => {
+    const displayFormat = getClockDisplayFormat(clock);
+    odometer.render(parts, displayFormat);
+    elements.stage.dataset.unitCount = String(getDisplayUnits(displayFormat).length);
+  },
+  onSecondChange: (_parts, _remaining, _clock, now) => {
+    startAudio().catch(reportAudioFailure);
+    refreshClockStatuses(now);
+  },
   onComplete: async (clock) => {
     audioEngine.stop();
     elements.shell.classList.add('completed');
     await putClock(clock);
+    refreshClockStatuses();
   },
 });
 
@@ -76,12 +93,16 @@ function openSidebar() {
   elements.sidebar.setAttribute('aria-hidden', 'false');
   elements.scrim.classList.add('open');
   renderClocks();
+  if (sidebarStatusTimer !== null) clearInterval(sidebarStatusTimer);
+  sidebarStatusTimer = setInterval(() => refreshClockStatuses(), 1000);
 }
 
 function closeSidebar() {
   elements.sidebar.classList.remove('open');
   elements.sidebar.setAttribute('aria-hidden', 'true');
   elements.scrim.classList.remove('open');
+  if (sidebarStatusTimer !== null) clearInterval(sidebarStatusTimer);
+  sidebarStatusTimer = null;
 }
 
 elements.menu.addEventListener('click', openSidebar);
@@ -134,22 +155,26 @@ async function selectClock(clock) {
   closeSidebar();
 }
 
-function formatStatus(clock) {
-  if (clock.completedAt) return 'Completed';
-  const remaining = Math.max(0, clock.targetTimestamp - Date.now());
-  const hours = Math.floor(remaining / 3600000);
-  if (hours >= 24) return `${Math.floor(hours / 24)}d ${hours % 24}h remaining`;
-  return `${hours}h remaining`;
+function formatStatus(clock, now = Date.now()) {
+  return formatCountdownStatus(clock, now);
+}
+
+function refreshClockStatuses(now = Date.now()) {
+  for (const card of elements.content.querySelectorAll('[data-clock-id]')) {
+    const clock = clocks.find((item) => item.id === card.dataset.clockId);
+    const status = card.querySelector('[data-clock-status]');
+    if (clock && status) status.textContent = formatStatus(clock, now);
+  }
 }
 
 function renderClocks() {
   elements.content.innerHTML = `
     <div class="clock-list">
       ${clocks.map((clock) => `
-        <article class="clock-card ${clock.id === activeClock?.id ? 'active' : ''}">
+        <article class="clock-card ${clock.id === activeClock?.id ? 'active' : ''}" data-clock-id="${escapeHtml(clock.id)}">
           <button class="text-button" style="width:100%;text-align:left" data-select="${clock.id}">
             <strong>${escapeHtml(clock.title || 'Untitled clock')}</strong>
-            <small>${formatStatus(clock)}</small>
+            <small data-clock-status>${formatStatus(clock)}</small>
           </button>
           <div class="card-actions">
             <button class="text-button" data-edit="${clock.id}">Edit</button>
@@ -178,6 +203,8 @@ function renderClocks() {
     else {
       countdown.stop();
       elements.odometer.replaceChildren();
+      elements.odometer.removeAttribute('data-unit-count');
+      elements.stage.removeAttribute('data-unit-count');
       elements.title.textContent = '';
       elements.shell.classList.remove('completed');
       applyBackground(null);
@@ -387,6 +414,10 @@ async function initialize() {
   for (const clock of clocks) {
     if (isExpired(clock, now)) {
       await deleteClock(clock.id);
+    } else if (!isDisplayFormat(clock.displayFormat)) {
+      const createdAt = Number.isFinite(clock.createdAt) ? clock.createdAt : now;
+      clock.displayFormat = getDisplayFormatForTarget(clock.targetTimestamp, createdAt);
+      await putClock(clock);
     }
   }
   clocks = clocks.filter((clock) => !isExpired(clock, now));

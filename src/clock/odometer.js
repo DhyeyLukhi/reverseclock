@@ -1,3 +1,5 @@
+import { getDisplayUnits, getUnitDigitWidth } from './engine.js';
+
 function padSegments(value, length) {
   return String(value).padStart(length, '0').slice(-length).split('');
 }
@@ -7,15 +9,18 @@ export class Odometer {
     this.root = root;
   }
 
-  render(parts) {
-    const units = [
-      ['days', parts.days, 3],
-      ['hours', parts.hours, 2],
-      ['minutes', parts.minutes, 2],
-      ['seconds', parts.seconds, 2],
-    ];
+  render(parts, displayFormat = 'days') {
+    const unitNames = getDisplayUnits(displayFormat);
+    const visibleUnits = new Set(unitNames);
+    this.root.dataset.unitCount = String(unitNames.length);
 
-    for (const [name, value, length] of units) {
+    this.root.querySelectorAll('[data-unit]').forEach((group) => {
+      if (!visibleUnits.has(group.dataset.unit)) group.remove();
+    });
+
+    for (const name of unitNames) {
+      const value = parts[name] ?? 0;
+      const length = getUnitDigitWidth(name, value);
       let group = this.root.querySelector(`[data-unit="${name}"]`);
       if (!group) {
         group = document.createElement('div');
@@ -42,7 +47,8 @@ export class Odometer {
           column.textContent = segment;
           digits.append(column);
         });
-        return;
+        this.root.append(group);
+        continue;
       }
 
       Array.from(digits.children).forEach((column, index) => {
@@ -53,6 +59,7 @@ export class Odometer {
           column.classList.add('odometer-change');
         }
       });
+      this.root.append(group);
     }
   }
 }

@@ -20,6 +20,7 @@ describe('shared clock validation', () => {
   it('rejects unsupported schemas and invalid positions', () => {
     expect(() => validateManifest({ ...validManifest, schema: 99 })).toThrow(/schema/i);
     expect(() => validateManifest({ ...validManifest, position: { x: 0, y: 0.5 } })).toThrow(/position/i);
+    expect(() => validateManifest({ ...validManifest, displayFormat: 'decades' })).toThrow(/display format/i);
   });
 
   it('detects unsupported image bytes', async () => {
