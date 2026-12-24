@@ -51,11 +51,14 @@ const elements = {
 let clocks = [];
 let activeClock = null;
 let soundEnabled = false;
+let audioPlaybackWarningShown = false;
 const audioEngine = new AudioEngine();
 const odometer = new Odometer(elements.odometer);
 const countdown = new Countdown({
   onUpdate: (parts) => odometer.render(parts),
+  onSecondChange: () => startAudio().catch(reportAudioFailure),
   onComplete: async (clock) => {
+    audioEngine.stop();
     elements.shell.classList.add('completed');
     await putClock(clock);
   },
@@ -114,8 +117,8 @@ window.matchMedia('(max-width: 620px)').addEventListener('change', () => {
 
 function applyClockStyle(clock) {
   if (!clock) return;
-  elements.stage.style.setProperty('--clock-x', `${clock.position?.x * 100 ?? 50}%`);
-  elements.stage.style.setProperty('--clock-y', `${clock.position?.y * 100 ?? 50}%`);
+  elements.stage.style.setProperty('--clock-x', `${(clock.position?.x ?? 0.5) * 100}%`);
+  elements.stage.style.setProperty('--clock-y', `${(clock.position?.y ?? 0.5) * 100}%`);
   elements.stage.style.setProperty('--clock-size', String(clock.size ?? 1));
   elements.title.textContent = clock.title || '';
   const completed = clock.completedAt && clock.completedAt <= Date.now();
@@ -279,8 +282,15 @@ function renderEditor(clock) {
 }
 
 async function startAudio() {
-  if (!soundEnabled || document.hidden || !document.hasFocus()) return;
+  if (!soundEnabled || !activeClock || activeClock.targetTimestamp <= Date.now()
+    || document.visibilityState !== 'visible' || !document.hasFocus()) return;
   await audioEngine.play();
+}
+
+function reportAudioFailure() {
+  if (audioPlaybackWarningShown) return;
+  audioPlaybackWarningShown = true;
+  toast('Browser blocked ticking sound. The countdown still works.');
 }
 
 async function setSound(enabled) {
@@ -289,25 +299,25 @@ async function setSound(enabled) {
   elements.mute.textContent = enabled ? '🔊' : '🔇';
   elements.mute.title = enabled ? 'Mute ticking sound' : 'Enable ticking sound';
   elements.mute.setAttribute('aria-label', elements.mute.title);
-  if (enabled) await startAudio();
+  if (enabled) {
+    audioPlaybackWarningShown = false;
+    await startAudio();
+  }
   else audioEngine.stop();
 }
 
 elements.mute.addEventListener('click', async () => {
   if (soundEnabled) await setSound(false);
-  else {
-    try { await setSound(true); }
-    catch (error) { toast('Browser blocked ticking sound. The countdown still works.'); }
-  }
+  else setSound(true).catch(reportAudioFailure);
 });
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) audioEngine.stop();
-  else if (soundEnabled) startAudio().catch(() => {});
+  else if (soundEnabled) startAudio().catch(reportAudioFailure);
 });
 window.addEventListener('blur', () => audioEngine.stop());
 window.addEventListener('focus', () => {
-  if (soundEnabled) startAudio().catch(() => {});
+  if (soundEnabled) startAudio().catch(reportAudioFailure);
 });
 
 document.querySelectorAll('[data-panel]').forEach((button) => button.addEventListener('click', () => {
@@ -385,9 +395,14 @@ async function initialize() {
   soundEnabled = await getSetting('soundEnabled', false);
   elements.mute.textContent = soundEnabled ? '🔊' : '🔇';
   if (activeClock) applyClockStyle(activeClock);
+  if (soundEnabled) startAudio().catch(reportAudioFailure);
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   renderClocks();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/reverseclock/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    const serviceWorkerUrl = `${import.meta.env.BASE_URL}sw.js?build=${__BUILD_ID__}`;
+    navigator.serviceWorker.register(serviceWorkerUrl, { scope: import.meta.env.BASE_URL })
+      .catch(() => toast('Offline updates could not be enabled. Reload after reconnecting.'));
+  }
 }
 
 window.addEventListener('focus', () => initializeExpiryCheck());

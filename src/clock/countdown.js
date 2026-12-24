@@ -1,11 +1,13 @@
 import { calculateRemaining, splitRemaining, completionState, COMPLETION_RETENTION_MS } from './engine.js';
 
 export class Countdown {
-  constructor({ onUpdate, onComplete }) {
+  constructor({ onUpdate, onComplete, onSecondChange = () => {} }) {
     this.onUpdate = onUpdate;
     this.onComplete = onComplete;
+    this.onSecondChange = onSecondChange;
     this.frame = null;
     this.clock = null;
+    this.lastSecond = null;
   }
 
   start(clock) {
@@ -17,6 +19,7 @@ export class Countdown {
   stop() {
     if (this.frame) cancelAnimationFrame(this.frame);
     this.frame = null;
+    this.lastSecond = null;
   }
 
   tick() {
@@ -25,6 +28,12 @@ export class Countdown {
     const remaining = calculateRemaining(this.clock.targetTimestamp, now);
     const parts = splitRemaining(remaining);
     this.onUpdate(parts, remaining);
+
+    const currentSecond = Math.floor(remaining / 1000);
+    if (this.lastSecond !== null && currentSecond !== this.lastSecond && remaining > 0) {
+      this.onSecondChange(parts, remaining);
+    }
+    this.lastSecond = currentSecond;
 
     const completed = completionState(this.clock.targetTimestamp, now);
     if (completed !== null) {

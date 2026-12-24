@@ -1,11 +1,12 @@
-const CACHE_NAME = 'reverseclock-shell-v1';
-const BASE = '/reverseclock/';
+const BASE = new URL(self.registration.scope).pathname;
+const BUILD_ID = new URL(self.location.href).searchParams.get('build') || 'dev';
+const CACHE_NAME = `reverseclock-shell-${BUILD_ID}`;
 const CORE_ASSETS = [
   BASE,
-  `${BASE}index.html`,
-  `${BASE}manifest.webmanifest`,
-  `${BASE}icons/icon.svg`,
-  `${BASE}sounds/default-tick.wav`,
+  new URL('index.html', self.registration.scope).href,
+  new URL('manifest.webmanifest', self.registration.scope).href,
+  new URL('icons/icon.svg', self.registration.scope).href,
+  new URL(`sounds/default-tick.wav?build=${BUILD_ID}`, self.registration.scope).href,
 ];
 
 self.addEventListener('install', (event) => {
@@ -24,21 +25,22 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(event.request);
-    if (cached) {
-      event.waitUntil(fetch(event.request).then((response) => {
-        if (response.ok) cache.put(event.request, response.clone());
-      }).catch(() => {}));
-      return cached;
-    }
     try {
-      const response = await fetch(event.request);
-      if (response.ok) await cache.put(event.request, response.clone());
+      const response = await fetch(new Request(event.request, { cache: 'no-cache' }));
+      if (response.ok && response.type !== 'opaque') {
+        try {
+          await cache.put(event.request, response.clone());
+        } catch (error) {
+          console.warn('Could not update the offline cache.', error);
+        }
+      }
       return response;
     } catch {
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
       if (event.request.mode === 'navigate') return cache.match(`${BASE}index.html`);
       throw new Error('Resource is unavailable offline.');
     }
