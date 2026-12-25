@@ -33,12 +33,44 @@ describe('countdown engine', () => {
       minutes: 1,
       seconds: 1,
     });
+    expect(splitRemaining(59999)).toEqual({
+      days: 0,
+      hours: 0,
+      minutes: 1,
+      seconds: 0,
+    });
   });
 
   it('pads days to two digits and expands for larger values', () => {
     expect(getUnitDigitWidth(0)).toBe(2);
     expect(getUnitDigitWidth(99)).toBe(2);
     expect(getUnitDigitWidth(100)).toBe(3);
+  });
+
+  it('keeps a full minute initially and counts down once per second to zero', () => {
+    const targetTimestamp = new Date(2025, 0, 1, 12, 17).getTime();
+    const clock = { targetTimestamp, displayFormat: 'days' };
+
+    for (let elapsedSeconds = 0; elapsedSeconds <= 60; elapsedSeconds += 1) {
+      const remainingSeconds = 60 - elapsedSeconds;
+      const now = targetTimestamp - remainingSeconds * 1000;
+      const parts = calculateCountdownParts(clock, now);
+      expect(parts.minutes).toBe(Math.floor(remainingSeconds / 60));
+      expect(parts.seconds).toBe(remainingSeconds % 60);
+      expect(formatCountdownStatus(clock, now).split(' : ').slice(-2)).toEqual([
+        String(Math.floor(remainingSeconds / 60)).padStart(2, '0'),
+        String(remainingSeconds % 60).padStart(2, '0'),
+      ]);
+    }
+
+    expect(calculateCountdownParts(clock, targetTimestamp - 59500)).toMatchObject({
+      minutes: 1,
+      seconds: 0,
+    });
+    expect(calculateCountdownParts(clock, targetTimestamp + 1)).toMatchObject({
+      minutes: 0,
+      seconds: 0,
+    });
   });
 
   it('uses the target timestamp as the completion timestamp', () => {

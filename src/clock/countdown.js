@@ -34,7 +34,7 @@ export class Countdown {
     const parts = calculateCountdownParts(this.clock, now);
     this.onUpdate(parts, remaining, this.clock, now);
 
-    const currentSecond = Math.floor(remaining / 1000);
+    const currentSecond = Math.ceil(remaining / 1000);
     if (this.lastSecond !== null && currentSecond !== this.lastSecond && remaining > 0) {
       this.onSecondChange(parts, remaining, this.clock, now);
     }

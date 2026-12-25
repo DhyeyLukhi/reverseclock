@@ -124,7 +124,7 @@ export function calculateCountdownParts(clock, now = Date.now()) {
   parts.days = wholeCalendarDays(cursor, targetTimestamp);
   cursor = addCalendarDays(cursor, parts.days);
 
-  const remainingSeconds = Math.floor(Math.max(0, targetTimestamp - cursor.getTime()) / 1000);
+  const remainingSeconds = Math.ceil(Math.max(0, targetTimestamp - cursor.getTime()) / 1000);
   parts.hours = Math.floor(remainingSeconds / 3600);
   parts.minutes = Math.floor((remainingSeconds % 3600) / 60);
   parts.seconds = remainingSeconds % 60;
@@ -146,7 +146,7 @@ export function calculateRemaining(targetTimestamp, now = Date.now()) {
 }
 
 export function splitRemaining(milliseconds) {
-  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000);
   return {
     days: Math.floor(totalSeconds / 86400),
     hours: Math.floor((totalSeconds % 86400) / 3600),
