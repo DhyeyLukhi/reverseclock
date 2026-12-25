@@ -12,6 +12,7 @@ import {
   getDisplayFormatForTarget,
   getClockDisplayFormat,
   getDisplayUnits,
+  getUnitDigitWidth,
 } from '../src/clock/engine.js';
 
 afterEach(() => {
@@ -32,6 +33,12 @@ describe('countdown engine', () => {
       minutes: 1,
       seconds: 1,
     });
+  });
+
+  it('pads days to two digits and expands for larger values', () => {
+    expect(getUnitDigitWidth(0)).toBe(2);
+    expect(getUnitDigitWidth(99)).toBe(2);
+    expect(getUnitDigitWidth(100)).toBe(3);
   });
 
   it('uses the target timestamp as the completion timestamp', () => {
@@ -102,7 +109,7 @@ describe('countdown engine', () => {
     expect(getDisplayUnits(clock.displayFormat)).toEqual([
       'months', 'days', 'hours', 'minutes', 'seconds',
     ]);
-    expect(formatCountdownStatus(clock, targetTimestamp)).toContain('00 : 000 : 00 : 00 : 00');
+    expect(formatCountdownStatus(clock, targetTimestamp)).toContain('00 : 00 : 00 : 00 : 00');
   });
 
   it('keeps a year field visible through a leap-year boundary and completion', () => {
@@ -116,7 +123,7 @@ describe('countdown engine', () => {
     expect(calculateCountdownParts(clock, createdAt)).toMatchObject({ years: 1, months: 0, days: 0 });
     expect(calculateCountdownParts(clock, new Date(2024, 2, 1, 12).getTime()).years).toBe(0);
     expect(getDisplayUnits(clock.displayFormat)).toContain('years');
-    expect(formatCountdownStatus(clock, targetTimestamp)).toContain('00 : 00 : 000 : 00 : 00 : 00');
+    expect(formatCountdownStatus(clock, targetTimestamp)).toContain('00 : 00 : 00 : 00 : 00 : 00');
   });
 
   it('counts local calendar days across daylight-saving transitions', () => {

@@ -99,9 +99,8 @@ export function getClockDisplayFormat(clock) {
   return getDisplayFormatForTarget(clock?.targetTimestamp, createdAt);
 }
 
-export function getUnitDigitWidth(unit, value) {
-  const minimum = unit === 'days' ? 3 : 2;
-  return Math.max(minimum, String(value).length);
+export function getUnitDigitWidth(value) {
+  return Math.max(2, String(value).length);
 }
 
 export function calculateCountdownParts(clock, now = Date.now()) {
@@ -136,7 +135,7 @@ export function formatCountdownStatus(clock, now = Date.now()) {
   const displayFormat = getClockDisplayFormat(clock);
   const parts = calculateCountdownParts(clock, now);
   const status = getDisplayUnits(displayFormat)
-    .map((unit) => String(parts[unit]).padStart(getUnitDigitWidth(unit, parts[unit]), '0'))
+    .map((unit) => String(parts[unit]).padStart(getUnitDigitWidth(parts[unit]), '0'))
     .join(' : ');
   return clock?.completedAt || clock?.targetTimestamp <= now ? `Completed · ${status}` : status;
 }

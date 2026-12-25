@@ -20,7 +20,7 @@ export class Odometer {
 
     for (const name of unitNames) {
       const value = parts[name] ?? 0;
-      const length = getUnitDigitWidth(name, value);
+      const length = getUnitDigitWidth(value);
       let group = this.root.querySelector(`[data-unit="${name}"]`);
       if (!group) {
         group = document.createElement('div');
@@ -47,7 +47,6 @@ export class Odometer {
           column.textContent = segment;
           digits.append(column);
         });
-        this.root.append(group);
         continue;
       }
 
@@ -59,7 +58,17 @@ export class Odometer {
           column.classList.add('odometer-change');
         }
       });
-      this.root.append(group);
+    }
+
+    const renderedUnits = Array.from(
+      this.root.querySelectorAll('[data-unit]'),
+      (group) => group.dataset.unit,
+    );
+    if (renderedUnits.length !== unitNames.length
+      || unitNames.some((name, index) => name !== renderedUnits[index])) {
+      for (const name of unitNames) {
+        this.root.append(this.root.querySelector(`[data-unit="${name}"]`));
+      }
     }
   }
 }
