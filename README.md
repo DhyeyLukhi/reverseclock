@@ -1,83 +1,62 @@
-# ⏳ ReverseClock
+# ReverseClock
 
-ReverseClock is a lightweight, offline-capable countdown clock built with Vite and vanilla JavaScript. Clocks and settings stay in the browser; the app has no accounts, backend, or cloud storage.
+ReverseClock is a browser-based countdown clock for keeping track of upcoming events. Create multiple clocks, personalize how they look, and use them offline after the app has loaded.
 
-## ✨ Features
+## Use ReverseClock
 
-- Create and manage multiple independent countdown clocks.
-- Show calendar-based units chosen when each clock is created:
-  - Less than one calendar month: days, hours, minutes, seconds.
-  - At least one month but less than one year: months, days, hours, minutes, seconds.
-  - At least one year: years, months, days, hours, minutes, seconds.
-- Keep each clock's display format for its lifetime, including when units reach zero.
-- Calculate time from an absolute target timestamp, using local calendar boundaries for years, months, and days.
-- Customize backgrounds, clock position, and size.
-- Enable or mute the built-in ticking sound.
-- Export and import individual clocks as `.rcclock` files.
-- Continue using the app offline after its resources have been cached.
+1. Open the app and choose **Menu → Create New Clock**.
+2. Enter an optional title and description, then choose a future date and time. The date and time use your device's local time zone.
+3. Choose **Create clock**. The clock appears on screen and is saved in **My Clocks**.
+4. Open **My Clocks** to switch between clocks, edit one, export it, or delete it.
 
-When a countdown completes, it remains at zero with a green edge indicator and expires 72 hours after its target time.
+When you create a clock, ReverseClock chooses its displayed time units based on how far away the event is. That format stays the same for the life of the clock, including when the countdown reaches zero. Completed clocks remain visible for 72 hours after their event time, then are removed automatically.
 
-## 🚀 Get started
+## Features
 
-Install a current Node.js release, then run:
+- Create and manage multiple independent event countdowns.
+- Customize a clock's size and position.
+- Add separate desktop and mobile background images.
+- Enable or mute the optional ticking sound.
+- Export and import individual clocks using `.rcclock` files.
+- Continue using the app offline after it has loaded and cached its resources.
+- Install it as a web app where the browser supports installation.
+
+## Clock files
+
+Use **Export** in **My Clocks** to save one clock as a `.rcclock` file. To bring it back or move it to another browser, choose **Menu → Import Clock** and select the file. You can also drop a clock file onto the app.
+
+An exported file contains that clock's title, description, event time, display and positioning settings, and any desktop or mobile background images. Keep the file private if that information or its images are personal, and only share it with people you trust.
+
+Import limits:
+
+- Clock file: **15 MB maximum**
+- Each background image: **8 MB maximum**
+- Background formats: **JPEG, PNG, or WebP**
+
+## Privacy and saved data
+
+- Clock data, settings, and background images are saved in this browser on this device. The app does not upload them to a ReverseClock account or server, and it does not sync clocks between devices.
+- App resources may be stored by the browser so the app can work offline.
+- Clearing this site's browser data can remove saved clocks and settings. In **Settings**, you can ask the browser to preserve the app's storage, but the browser may not grant that request.
+- Exported `.rcclock` files contain the clock details described above; importing or sharing a file copies those details to the browser or person receiving it.
+
+## Run locally
+
+Install a current Node.js LTS release, then run:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Vite prints the local development URL when the server starts.
+Open the local URL printed by Vite.
 
-## 🧰 Development commands
+## Development
 
 ```bash
-npm test       # Run the automated tests
-npm run build  # Create a production build in dist/
+npm test       # Run the tests
+npm run build  # Build the app into dist/
 npm run preview
 ```
 
-## 📅 Countdown and saved formats
-
-Each clock stores its target as an absolute timestamp. Countdown values are recalculated from the current time rather than decrementing a counter, so returning from a background tab does not introduce timer drift.
-
-The display format is selected once at creation and stored with the clock. Calendar calculations account for month lengths, leap years, local timezone, and daylight-saving transitions. Existing records without a saved format are assigned one using their creation timestamp; their other saved data is retained.
-
-The main odometer and sidebar use the same countdown calculation. Completed clocks show zero in all units from their original format.
-
-## 💾 Data and privacy
-
-- **IndexedDB** stores clocks, settings, background images, and each clock's display format.
-- **Cache Storage** stores application resources for offline use.
-- Browser cache cleanup does not intentionally remove IndexedDB clock data. Clearing all site data can remove both.
-- The app requests persistent browser storage where supported; the browser may deny the request.
-
-## 🔔 Ticking sound
-
-The app uses the bundled `public/sounds/default-tick.wav` file. It plays once when the displayed second changes; it is not looped continuously. Sound is muted by default and can be enabled with the clock's mute control. Playback is limited to a visible, focused page and remains subject to browser audio policies.
-
-## 📤 Clock files
-
-Export creates one `.rcclock` file for the selected clock. It includes the clock's event, saved display format, relevant settings, and optional backgrounds—but not ticking audio or other clocks.
-
-Imports preserve the display format when the file contains one. Older clock files without a format remain supported and receive a suitable format on import.
-
-- Maximum archive size: **15 MB**
-- Maximum individual background image size: **8 MB**
-- Supported background formats: **JPEG, PNG, and WebP**
-
-## 📴 Offline and deployment
-
-The service worker caches the app shell and same-origin app resources, checks the network first, and falls back to cached resources when offline. Cache names are build-specific so updates can replace old application resources without deleting IndexedDB clocks.
-
-The Vite base path is currently `/reverseclock/` for deployment under a subpath. The included GitHub Actions workflow builds and publishes `dist/` from the `main` branch. Enable GitHub Pages with **GitHub Actions** as the deployment source in repository settings. If deploying under a different path, update `base` in `vite.config.js`.
-
-## 🗂️ Project structure
-
-- `src/clock/` — countdown calculations, date conversion, and odometer rendering
-- `src/storage/` — IndexedDB access
-- `src/sharing/` — `.rcclock` import, export, and validation
-- `src/audio/` — ticking sound playback
-- `src/customization/` — background image handling
-- `src/styles/` — application and responsive styles
-- `public/` — PWA assets, service worker, and bundled sound
+The app is configured for deployment under the `/reverseclock/` path. If you deploy it under a different path, update the Vite base path to match.
